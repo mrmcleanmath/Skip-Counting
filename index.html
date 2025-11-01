@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Skip Counting — What Comes Next?</title>
+<style>
+  :root{
+    --bg:#0b1020;
+    --panel:#0f1a3a;
+    --accent:#6ee7ff;
+    --accent2:#9cff6e;
+    --danger:#ff7b7b;
+    --ok:#8affb3;
+    --ink:#ebf4ff;
+    --muted:#a9b8e8;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    background: radial-gradient(1200px 800px at 50% -10%, #15224f, var(--bg));
+    color:var(--ink);
+  }
+  .wrap{max-width:1100px;margin:0 auto;padding:24px 16px 64px;}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px;}
+  h1{
+    margin:0;font-weight:800;letter-spacing:.3px;
+    font-size: clamp(28px,4vw,44px);
+    background: linear-gradient(100deg, var(--accent) 0%, #8ff0ff 40%, #e2ff9c 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 18px rgba(110,231,255,.25);
+  }
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{
+    appearance:none;border:none;cursor:pointer;
+    padding:12px 16px;border-radius:14px;font-weight:700;letter-spacing:.2px;
+    color:#051023;background:var(--accent);box-shadow:0 8px 24px rgba(110,231,255,.25);
+    transition:.15s transform,.15s box-shadow,.15s opacity;font-size:16px;
+  }
+  .btn:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(110,231,255,.35)}
+  .btn.secondary{background:#c6d4ff}
+  .btn.ghost{background:transparent;color:var(--ink);outline:1px solid #324081}
+  .btn.small{padding:10px 12px;border-radius:12px;font-size:14px}
+  .panel{
+    background: linear-gradient(180deg, #101d45, #0b1433);
+    border:1px solid #213072;border-radius:22px;padding:22px;
+    box-shadow:0 12px 40px rgba(8,19,60,.6), inset 0 0 0 1px rgba(255,255,255,.05);
+  }
+  .divider{height:1px;background:linear-gradient(90deg,transparent,#2b3a7a,transparent);margin:16px 0}
+  .modeTabs{display:flex;gap:8px;margin-top:6px}
+  .tab{padding:10px 14px;border-radius:12px;font-weight:800;letter-spacing:.3px;cursor:pointer;background:#16245a;border:1px solid #2a3a85;color:#bfe6ff}
+  .tab.active{background:var(--accent2);color:#072012;border-color:#a9ff7a;box-shadow:0 8px 18px rgba(156,255,110,.25)}
+  .prompt{font-size: clamp(22px,3.2vw,36px);line-height:1.25;text-wrap:balance}
+  .muted{color:var(--muted)}
+  .status{min-height:28px;margin-top:10px;font-weight:800;letter-spacing:.2px}
+  .status.ok{color:var(--ok)}
+  .status.err{color:var(--danger)}
+  .explain{margin-top:8px;color:#d6e3ff;font-size:18px}
+  .inputs{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .blank{
+    width:120px;max-width:25vw;
+    background:#0c1a3d;border:1px solid #2b3a7a;color:var(--ink);
+    padding:16px;border-radius:16px;font-size:22px;text-align:center;
+    outline:none;box-shadow: inset 0 0 0 2px rgba(255,255,255,.02);
+  }
+  .chip{padding:8px 10px;border-radius:10px;background:#122056;border:1px solid #2a3a85;color:#cfe1ff;font-weight:700;font-size:13px}
+  .settings{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font-size:14px}
+  .settings input{padding:10px 12px;border-radius:10px;border:1px solid #2b3a7a;background:#0c1a3d;color:var(--ink)}
+  .settings .wide{min-width:230px}
+  .worksheet{display:none}
+  .ws-controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .wsTitle{font-size: clamp(24px,3vw,38px);font-weight:800;margin:6px 0 4px}
+  .q{font-size: clamp(22px,2.6vw,34px);line-height:1.3;padding:14px;margin:10px 0;border-radius:16px;background:#0e1a40;border:1px solid #27357a}
+  .answer{margin-top:6px;font-size:20px;color:#c7ffd1;font-weight:700;display:none}
+  .flash{animation:flash .7s ease}
+  @keyframes flash{0%{box-shadow:0 0 0 0 rgba(110,231,255,0)}60%{box-shadow:0 0 0 14px rgba(110,231,255,0)}100%{box-shadow:0 0 0 0 rgba(110,231,255,0)}}
+  .footerNote{margin-top:18px;color:#91a6e6;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Skip Counting — What Comes Next?</h1>
+    <div class="toolbar">
+      <button id="toGame" class="btn small">Game Mode</button>
+      <button id="toWorksheet" class="btn small secondary">Worksheet Mode</button>
+    </div>
+  </header>
+
+  <!-- GAME MODE -->
+  <section id="game" class="panel">
+    <div class="modeTabs">
+      <span class="tab active" id="tabGame">Game</span>
+      <span class="tab" id="tabWorksheet">Worksheet</span>
+    </div>
+    <div class="divider"></div>
+
+    <div id="prompt" class="prompt">Loading…</div>
+    <div id="inputs" class="inputs"></div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+      <button id="check" class="btn">Check</button>
+      <button id="next" class="btn ghost">Next</button>
+    </div>
+
+    <div id="status" class="status"></div>
+    <div id="explain" class="explain"></div>
+
+    <div class="divider"></div>
+    <div class="settings">
+      <span class="chip">Settings</span>
+      <label>Start min <input id="minStart" type="number" value="0" /></label>
+      <label>Start max <input id="maxStart" type="number" value="200" /></label>
+      <label class="wide">Step pool (comma-sep) <input id="stepPool" class="wide" type="text" value="2,3,4,5,6,7,8,9,10,20" /></label>
+      <label class="wide">Next counts (comma-sep) <input id="countPool" class="wide" type="text" value="3,4,5" /></label>
+      <button id="regen" class="btn small secondary">Regenerate</button>
+    </div>
+  </section>
+
+  <!-- WORKSHEET MODE -->
+  <section id="worksheet" class="panel worksheet">
+    <div class="modeTabs">
+      <span class="tab" id="tabGame2">Game</span>
+      <span class="tab active" id="tabWorksheet2">Worksheet</span>
+    </div>
+    <div class="divider"></div>
+
+    <div class="ws-controls">
+      <div style="flex:1 1 auto">
+        <div class="wsTitle">Worksheet: Skip Counting</div>
+        <div class="muted">Choose the number of problems to generate for projection or printing.</div>
+      </div>
+      <button class="btn" data-ws="5">Generate 5</button>
+      <button class="btn" data-ws="10">Generate 10</button>
+      <button class="btn" data-ws="15">Generate 15</button>
+      <button id="revealAll" class="btn secondary">Reveal All Answers</button>
+      <button id="backToGame" class="btn ghost">Back to Game</button>
+    </div>
+
+    <div id="wsContainer"></div>
+    <div class="footerNote">Steps and counts use the same settings as Game Mode.</div>
+  </section>
+</div>
+
+<script>
+(function(){
+  // ---------- Utilities ----------
+  const el = id => document.getElementById(id);
+  const $prompt = el('prompt');
+  const $inputs = el('inputs');
+  const $check = el('check');
+  const $next = el('next');
+  const $status = el('status');
+  const $explain = el('explain');
+  const $minStart = el('minStart');
+  const $maxStart = el('maxStart');
+  const $stepPool = el('stepPool');
+  const $countPool = el('countPool');
+  const $regen = el('regen');
+  const $game = el('game');
+  const $worksheet = el('worksheet');
+  const $toGame = el('toGame');
+  const $toWorksheet = el('toWorksheet');
+  const $tabGame = el('tabGame');
+  const $tabWorksheet = el('tabWorksheet');
+  const $tabGame2 = el('tabGame2');
+  const $tabWorksheet2 = el('tabWorksheet2');
+  const $wsContainer = el('wsContainer');
+  const $revealAll = el('revealAll');
+  const $backToGame = el('backToGame');
+
+  function rndInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+  function parsePool(str, fallback){
+    const a = (str||'').split(',').map(s=>parseInt(s.trim(),10)).filter(n=>Number.isInteger(n) && n>0);
+    return a.length? a : fallback;
+  }
+  const stepNames = new Map([
+    [2,'twos'],[3,'threes'],[4,'fours'],[5,'fives'],[6,'sixes'],[7,'sevens'],[8,'eights'],[9,'nines'],
+    [10,'tens'],[11,'elevens'],[12,'twelves'],[15,'fifteens'],[20,'twenties'],[25,'twenty-fives'],[50,'fifties'],[100,'hundreds']
+  ]);
+  function byPlural(step){ return stepNames.get(step) || `${step}s`; }
+
+  function nextTerms(start, step, count){
+    return Array.from({length:count},(_,i)=> start + step*(i+1));
+  }
+
+  let problem = null;
+
+  // ---------- Game Problem ----------
+  function generateProblem(){
+    let minS = parseInt($minStart.value)||0;
+    let maxS = parseInt($maxStart.value)||200;
+    if(maxS<minS) maxS=minS;
+    const steps = parsePool($stepPool.value, [2,3,4,5,6,7,8,9,10,20]);
+    const counts = parsePool($countPool.value, [3,4,5]);
+
+    const start = rndInt(minS, maxS);
+    const step = steps[rndInt(0, steps.length-1)];
+    const count = counts[rndInt(0, counts.length-1)];
+    const answers = nextTerms(start, step, count);
+
+    problem = { start, step, count, answers };
+    renderProblem();
+  }
+
+  function renderProblem(){
+    if(!problem) return;
+    const {start, step, count, answers} = problem;
+    const plural = count===1 ? 'number' : 'numbers';
+    $prompt.textContent = `Start at ${start}. Count by ${byPlural(step)}. What ${count} ${plural} come next?`;
+
+    // build dynamic blanks
+    $inputs.innerHTML = '';
+    for(let i=0;i<count;i++){
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.inputMode = 'numeric';
+      inp.className = 'blank';
+      inp.setAttribute('data-idx', i);
+      // keyboard nav
+      inp.addEventListener('keydown', e=>{
+        if(e.key==='Enter'){
+          // move to next or check
+          if(i < count-1){
+            const next = $inputs.querySelector(`input[data-idx="${i+1}"]`);
+            if(next){ next.focus(); next.select?.(); }
+          }else{
+            checkAnswers();
+          }
+        }
+        if(e.key==='ArrowRight' && i < count-1){
+          $inputs.querySelector(`input[data-idx="${i+1}"]`)?.focus();
+        }
+        if(e.key==='ArrowLeft' && i > 0){
+          $inputs.querySelector(`input[data-idx="${i-1}"]`)?.focus();
+        }
+      });
+      $inputs.appendChild(inp);
+    }
+
+    $status.textContent = '';
+    $status.className = 'status';
+    $explain.textContent = '';
+    // focus first blank
+    const first = $inputs.querySelector('input[data-idx="0"]');
+    first?.focus();
+  }
+
+  function checkAnswers(){
+    if(!problem) return;
+    const {answers} = problem;
+    const vals = Array.from($inputs.querySelectorAll('input')).map(i=>i.value.trim());
+    if(vals.some(v=>v==='')){
+      $status.textContent = 'Fill every blank first.';
+      $status.className = 'status err';
+      return;
+    }
+    const nums = vals.map(v=>parseInt(v,10));
+    if(nums.some(n=>!Number.isInteger(n))){
+      $status.textContent = 'Use whole numbers only.';
+      $status.className = 'status err';
+      return;
+    }
+    const correct = nums.every((n,idx)=> n===answers[idx]);
+    if(correct){
+      $status.textContent = 'Correct!';
+      $status.className = 'status ok';
+    }else{
+      $status.textContent = 'Not quite. Check the pattern.';
+      $status.className = 'status err';
+    }
+    // explanation always shows
+    const seq = answers.join(', ');
+    $explain.innerHTML = `Add <b>${problem.step}</b> each time: ${seq}.`;
+  }
+
+  // ---------- Worksheet ----------
+  function buildWSProblem(){
+    let minS = parseInt($minStart.value)||0;
+    let maxS = parseInt($maxStart.value)||200;
+    if(maxS<minS) maxS=minS;
+    const steps = parsePool($stepPool.value, [2,3,4,5,6,7,8,9,10,20]);
+    const counts = parsePool($countPool.value, [3,4,5]);
+
+    const start = rndInt(minS, maxS);
+    const step = steps[rndInt(0, steps.length-1)];
+    const count = counts[rndInt(0, counts.length-1)];
+    const answers = nextTerms(start, step, count);
+    const plural = count===1 ? 'number' : 'numbers';
+    const text = `Start at ${start}. Count by ${byPlural(step)}. What ${count} ${plural} come next?`;
+    return { text, answers, count };
+  }
+
+  function makeWorksheet(n){
+    $wsContainer.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    for(let i=1;i<=n;i++){
+      const p = buildWSProblem();
+      const q = document.createElement('div');
+      q.className = 'q';
+      // underscores equal to count
+      const blanks = Array.from({length:p.count},()=> '____').join('   ');
+      q.innerHTML = `<div><b>${i}.</b> ${p.text}</div>
+                     <div style="margin-top:6px;font-size:28px;letter-spacing:2px">${blanks}</div>
+                     <div class="answer">Answer: ${p.answers.join(', ')}</div>`;
+      frag.appendChild(q);
+    }
+    $wsContainer.appendChild(frag);
+    flash($wsContainer);
+  }
+
+  // ---------- Mode Switch ----------
+  function showGame(){
+    $game.style.display = 'block';
+    $worksheet.style.display = 'none';
+    $tabGame.classList.add('active');
+    $tabWorksheet.classList.remove('active');
+    $tabGame2.classList.add('active');
+    $tabWorksheet2.classList.remove('active');
+  }
+  function showWorksheet(){
+    $game.style.display = 'none';
+    $worksheet.style.display = 'block';
+    $tabGame.classList.remove('active');
+    $tabWorksheet.classList.add('active');
+    $tabGame2.classList.remove('active');
+    $tabWorksheet2.classList.add('active');
+    if(!$wsContainer.children.length){ makeWorksheet(10); }
+  }
+  function flash(node){
+    node.classList.remove('flash'); void node.offsetWidth; node.classList.add('flash');
+  }
+
+  // ---------- Events ----------
+  $check.addEventListener('click', checkAnswers);
+  $next.addEventListener('click', generateProblem);
+  $regen.addEventListener('click', generateProblem);
+
+  $toGame.addEventListener('click', showGame);
+  $toWorksheet.addEventListener('click', ()=>{ showWorksheet(); makeWorksheet(10); });
+  $tabGame.addEventListener('click', showGame);
+  $tabWorksheet.addEventListener('click', ()=>{ showWorksheet(); makeWorksheet(10); });
+  $tabGame2.addEventListener('click', showGame);
+  $tabWorksheet2.addEventListener('click', ()=>{ showWorksheet(); makeWorksheet(10); });
+
+  document.querySelectorAll('[data-ws]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const n = parseInt(btn.getAttribute('data-ws'),10);
+      makeWorksheet(n);
+    });
+  });
+  $revealAll.addEventListener('click', ()=>{
+    $wsContainer.querySelectorAll('.answer').forEach(a=>a.style.display='block');
+  });
+  $backToGame.addEventListener('click', showGame);
+
+  // ---------- Init ----------
+  generateProblem();
+})();
+</script>
+</body>
+</html>
